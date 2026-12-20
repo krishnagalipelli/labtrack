@@ -4,18 +4,16 @@ import { api } from '../api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 
-// Home page: how many orders are in each stage, plus the 5 newest orders.
 export default function Dashboard() {
   const [stats, setStats] = useState(null);
   const [recent, setRecent] = useState([]);
   const [error, setError] = useState(null);
 
-  // useEffect with [] runs once, after the page first appears.
   useEffect(() => {
     async function load() {
       try {
-        const [s, orders] = await Promise.all([api.getStats(), api.getOrders()]);
-        setStats(s);
+        const [orderStats, orders] = await Promise.all([api.getStats(), api.getOrders()]);
+        setStats(orderStats);
         setRecent(orders.slice(0, 5));
       } catch (err) {
         setError(err);
@@ -54,12 +52,12 @@ export default function Dashboard() {
               <tr><th>Patient</th><th>Tests</th><th>Status</th><th></th></tr>
             </thead>
             <tbody>
-              {recent.map((o) => (
-                <tr key={o._id}>
-                  <td>{o.patient?.name}</td>
-                  <td>{o.tests.join(', ')}</td>
-                  <td><StatusBadge status={o.status} /></td>
-                  <td><Link to={`/orders/${o._id}`}>View</Link></td>
+              {recent.map((order) => (
+                <tr key={order._id}>
+                  <td>{order.patient?.name}</td>
+                  <td>{order.tests.join(', ')}</td>
+                  <td><StatusBadge status={order.status} /></td>
+                  <td><Link to={`/orders/${order._id}`}>View</Link></td>
                 </tr>
               ))}
             </tbody>

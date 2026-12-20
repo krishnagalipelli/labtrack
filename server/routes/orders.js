@@ -10,8 +10,7 @@ const {
 
 const router = express.Router();
 
-// Fixed paths (/catalog, /stats) must come BEFORE /:id,
-// otherwise Express would treat "stats" as an id.
+// Keep /catalog and /stats above /:id.
 router.get('/catalog', getCatalog);
 router.get('/stats', getStats);
 router.post('/', createOrder);

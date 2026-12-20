@@ -4,9 +4,8 @@ import { api } from '../api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 
-// One order: patient details, tests, and the full history of status changes.
 export default function OrderDetail() {
-  const { id } = useParams(); // the :id part of /orders/:id
+  const { id } = useParams();
   const [order, setOrder] = useState(null);
   const [error, setError] = useState(null);
 
@@ -14,7 +13,16 @@ export default function OrderDetail() {
     api.getOrder(id).then(setOrder).catch(setError);
   }, [id]);
 
-  if (error) return <><Link to="/orders">← Back to orders</Link><p /><ErrorMessage error={error} /></>;
+  if (error) {
+    return (
+      <>
+        <Link to="/orders">← Back to orders</Link>
+        <p />
+        <ErrorMessage error={error} />
+      </>
+    );
+  }
+
   if (!order) return <p className="muted">Loading…</p>;
 
   return (
@@ -37,10 +45,10 @@ export default function OrderDetail() {
         <div className="card">
           <h2>History</h2>
           <ul className="timeline">
-            {order.history.map((h, i) => (
-              <li key={i}>
-                <strong>{h.status}</strong>
-                <div className="muted">{new Date(h.at).toLocaleString('en-IN')}</div>
+            {order.history.map((entry, index) => (
+              <li key={index}>
+                <strong>{entry.status}</strong>
+                <div className="muted">{new Date(entry.at).toLocaleString('en-IN')}</div>
               </li>
             ))}
           </ul>

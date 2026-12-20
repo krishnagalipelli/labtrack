@@ -4,7 +4,6 @@ import { api } from '../api.js';
 import StatusBadge from '../components/StatusBadge.jsx';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 
-// Create an order (left) and see / filter / advance orders (right).
 export default function Orders() {
   const [catalog, setCatalog] = useState({ tests: {}, statuses: [] });
   const [patients, setPatients] = useState([]);
@@ -14,28 +13,37 @@ export default function Orders() {
   const [error, setError] = useState(null);
   const [message, setMessage] = useState('');
 
-  // The status filter lives in the URL (?status=Processing) so the dashboard can link to it.
+  // The dashboard links to orders by status.
   const [searchParams, setSearchParams] = useSearchParams();
   const statusFilter = searchParams.get('status') || '';
 
-  // Load the test catalog and patient list once.
   useEffect(() => {
     Promise.all([api.getCatalog(), api.getPatients()])
-      .then(([c, p]) => { setCatalog(c); setPatients(p); })
+      .then(([testCatalog, patientList]) => {
+        setCatalog(testCatalog);
+        setPatients(patientList);
+      })
       .catch(setError);
   }, []);
 
-  // Reload orders whenever the filter changes.
   useEffect(() => {
     api.getOrders(statusFilter).then(setOrders).catch(setError);
   }, [statusFilter]);
 
   function toggleTest(name) {
-    setSelectedTests((prev) => (prev.includes(name) ? prev.filter((t) => t !== name) : [...prev, name]));
+    setSelectedTests((current) => {
+      if (current.includes(name)) {
+        return current.filter((test) => test !== name);
+      }
+      return [...current, name];
+    });
   }
 
-  // Shown before submitting. The server calculates the real total.
-  const estimate = selectedTests.reduce((sum, t) => sum + (catalog.tests[t] || 0), 0);
+  // The server calculates the final amount when saving the order.
+  let estimate = 0;
+  for (const test of selectedTests) {
+    estimate += catalog.tests[test] || 0;
+  }
 
   async function handleCreate(e) {
     e.preventDefault();
@@ -46,25 +54,24 @@ export default function Orders() {
       setMessage(`Order created for ${order.patient.name}: ₹${order.totalAmount}`);
       setSelectedTests([]);
       setPatientId('');
-      if (!statusFilter || statusFilter === 'Ordered') setOrders([order, ...orders]);
+      if (!statusFilter || statusFilter === 'Ordered') {
+        setOrders([order, ...orders]);
+      }
     } catch (err) {
       setError(err);
     }
   }
 
-  // Move one order to its next stage, then replace it in the list with the server's version.
-  // If a status filter is active and the order no longer matches it, drop it from the list.
-  async function advance(order) {
-    const next = catalog.statuses[catalog.statuses.indexOf(order.status) + 1];
+  async function advance(order, nextStatus) {
     setError(null);
     try {
-      const updated = await api.updateStatus(order._id, next);
-      const stillMatches = !statusFilter || updated.status === statusFilter;
-      setOrders((prev) =>
-        stillMatches
-          ? prev.map((o) => (o._id === updated._id ? updated : o))
-          : prev.filter((o) => o._id !== updated._id)
-      );
+      const updated = await api.updateStatus(order._id, nextStatus);
+      setOrders((current) => {
+        if (statusFilter && updated.status !== statusFilter) {
+          return current.filter((item) => item._id !== updated._id);
+        }
+        return current.map((item) => item._id === updated._id ? updated : item);
+      });
     } catch (err) {
       setError(err);
     }
@@ -82,8 +89,8 @@ export default function Orders() {
           <label>Patient
             <select value={patientId} onChange={(e) => setPatientId(e.target.value)} required>
               <option value="">Select patient</option>
-              {patients.map((p) => (
-                <option key={p._id} value={p._id}>{p.name} ({p.phone})</option>
+              {patients.map((patient) => (
+                <option key={patient._id} value={patient._id}>{patient.name} ({patient.phone})</option>
               ))}
             </select>
           </label>
@@ -110,7 +117,7 @@ export default function Orders() {
               onChange={(e) => setSearchParams(e.target.value ? { status: e.target.value } : {})}
             >
               <option value="">All stages</option>
-              {catalog.statuses.map((s) => <option key={s}>{s}</option>)}
+              {catalog.statuses.map((status) => <option key={status}>{status}</option>)}
             </select>
           </div>
 
@@ -122,17 +129,18 @@ export default function Orders() {
                 <tr><th>Patient</th><th>Tests</th><th>Amount</th><th>Status</th><th></th></tr>
               </thead>
               <tbody>
-                {orders.map((o) => {
-                  const next = catalog.statuses[catalog.statuses.indexOf(o.status) + 1];
+                {orders.map((order) => {
+                  const index = catalog.statuses.indexOf(order.status);
+                  const next = catalog.statuses[index + 1];
                   return (
-                    <tr key={o._id}>
-                      <td><Link to={`/orders/${o._id}`}>{o.patient?.name}</Link></td>
-                      <td>{o.tests.join(', ')}</td>
-                      <td>₹{o.totalAmount}</td>
-                      <td><StatusBadge status={o.status} /></td>
+                    <tr key={order._id}>
+                      <td><Link to={`/orders/${order._id}`}>{order.patient?.name}</Link></td>
+                      <td>{order.tests.join(', ')}</td>
+                      <td>₹{order.totalAmount}</td>
+                      <td><StatusBadge status={order.status} /></td>
                       <td>
                         {next ? (
-                          <button onClick={() => advance(o)} title={`Move to ${next}`}>→ {next}</button>
+                          <button onClick={() => advance(order, next)} title={`Move to ${next}`}>→ {next}</button>
                         ) : (
                           <span className="muted">Done</span>
                         )}

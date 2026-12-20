@@ -1,7 +1,5 @@
 const mongoose = require('mongoose');
 
-// A Patient is a person who comes to the lab for tests.
-// The rules here (required, min, max, match) are checked by Mongoose before saving.
 const patientSchema = new mongoose.Schema(
   {
     name: {
@@ -28,7 +26,7 @@ const patientSchema = new mongoose.Schema(
       unique: true,
     },
   },
-  { timestamps: true } // adds createdAt and updatedAt automatically
+  { timestamps: true }
 );
 
 module.exports = mongoose.model('Patient', patientSchema);

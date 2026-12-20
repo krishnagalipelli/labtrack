@@ -1,5 +1,4 @@
-// Fills the database with demo patients and orders so the app has something to show.
-// Run: npm run seed   (WARNING: deletes all existing patients and orders first)
+// Warning: npm run seed deletes existing patients and orders first.
 require('dotenv').config();
 const mongoose = require('mongoose');
 const Patient = require('./models/Patient');
@@ -16,7 +15,7 @@ const patients = [
   { name: 'Ananya Sharma', age: 19, gender: 'Female', phone: '7766554433' },
 ];
 
-// [patient index, tests, how many stages to move forward]
+// Each row has the patient index, tests and number of status changes.
 const orders = [
   [0, ['CBC', 'Lipid Profile'], 4],
   [1, ['Thyroid Profile'], 3],
@@ -32,20 +31,19 @@ async function seed() {
   await Patient.deleteMany({});
   await Order.deleteMany({});
 
-  const created = await Patient.create(patients);
+  const savedPatients = await Patient.create(patients);
 
-  for (const [p, tests, steps] of orders) {
-    // Build the history the same way the API would: one stage at a time, in order.
-    // Each stage is dated 45 minutes after the previous one so the history looks realistic.
-    const start = Date.now() - steps * 45 * 60 * 1000;
+  const stageInterval = 45 * 60 * 1000; // 45 minutes
+  for (const [patientIndex, tests, steps] of orders) {
+    const start = Date.now() - steps * stageInterval;
     const history = [];
     for (let i = 0; i <= steps; i++) {
-      history.push({ status: STATUSES[i], at: new Date(start + i * 45 * 60 * 1000) });
+      history.push({ status: STATUSES[i], at: new Date(start + i * stageInterval) });
     }
-    await Order.create({ patient: created[p]._id, tests, status: STATUSES[steps], history });
+    await Order.create({ patient: savedPatients[patientIndex]._id, tests, status: STATUSES[steps], history });
   }
 
-  console.log(`Seeded ${created.length} patients and ${orders.length} orders`);
+  console.log(`Seeded ${savedPatients.length} patients and ${orders.length} orders`);
   await mongoose.disconnect();
 }
 

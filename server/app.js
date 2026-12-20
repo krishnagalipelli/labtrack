@@ -4,18 +4,16 @@ const patientRoutes = require('./routes/patients');
 const orderRoutes = require('./routes/orders');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
-// The Express app is built here and exported, so tests can use it
-// without starting a real server (see tests/api.test.js).
 const app = express();
 
-app.use(cors()); // allow the React app (on another port) to call this API
-app.use(express.json()); // read JSON request bodies into req.body
+app.use(cors());
+app.use(express.json());
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 app.use('/api/patients', patientRoutes);
 app.use('/api/orders', orderRoutes);
 
-// These two must be last: unknown URLs, then the error handler.
+// Keep these after the API routes.
 app.use(notFound);
 app.use(errorHandler);
 

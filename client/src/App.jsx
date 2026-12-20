@@ -4,7 +4,6 @@ import Patients from './pages/Patients.jsx';
 import Orders from './pages/Orders.jsx';
 import OrderDetail from './pages/OrderDetail.jsx';
 
-// The layout (header + nav) is shared. <Routes> picks which page to show from the URL.
 export default function App() {
   return (
     <div className="app">

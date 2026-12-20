@@ -1,4 +1,3 @@
-// A small error class so controllers can say "this is a 404" or "this is a 400".
 class ApiError extends Error {
   constructor(statusCode, message) {
     super(message);
@@ -6,29 +5,25 @@ class ApiError extends Error {
   }
 }
 
-// For URLs that match no route.
 function notFound(req, res, next) {
   next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`));
 }
 
-// Every error in the app ends up here (Express knows it is an error handler
-// because it takes 4 arguments). It turns the error into clean JSON.
+// Express needs all four parameters here.
 function errorHandler(err, req, res, next) {
   let status = err.statusCode || 500;
   let message = err.message || 'Something went wrong';
   let details;
 
   if (err.name === 'ValidationError') {
-    // Mongoose schema rules failed: collect every field message.
     status = 400;
     message = 'Validation failed';
-    details = Object.values(err.errors).map((e) => e.message);
+    details = Object.values(err.errors).map((field) => field.message);
   } else if (err.name === 'CastError') {
-    // e.g. /api/orders/abc where "abc" is not a valid MongoDB id.
     status = 400;
     message = `Invalid ${err.path}: ${err.value}`;
   } else if (err.code === 11000) {
-    // Duplicate value on a unique field (phone).
+    // MongoDB reports a duplicate phone number with code 11000.
     status = 409;
     const field = Object.keys(err.keyValue)[0];
     message = `A record with this ${field} already exists`;
@@ -39,7 +34,9 @@ function errorHandler(err, req, res, next) {
 
   if (status === 500) console.error(err);
 
-  res.status(status).json({ error: message, ...(details && { details }) });
+  const response = { error: message };
+  if (details) response.details = details;
+  res.status(status).json(response);
 }
 
 module.exports = { ApiError, notFound, errorHandler };

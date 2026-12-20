@@ -1,160 +1,88 @@
 # LabTrack
 
-LabTrack is a simple web app for diagnostic labs. Staff can register patients, create test orders and track each order until the report is delivered.
+LabTrack is a web app for tracking lab test orders. I built it for the Frigga Cloud Labs developer intern assignment.
 
-Built with the MERN stack (MongoDB, Express, React, Node.js) as part of the Frigga Cloud Labs Software Developer Intern assessment.
+![LabTrack dashboard](docs/screenshots/dashboard.png)
 
-![Dashboard](docs/screenshots/dashboard.png)
-
-## Problem
-
-In many small labs, samples are tracked on paper or over WhatsApp. It's hard to know which sample is collected, which report is ready and which one is already delivered.
-
-LabTrack fixes this by giving every order a fixed set of stages:
-
-```
-Ordered → Sample Collected → Processing → Report Ready → Delivered
-```
-
-An order can only move to the next stage. The backend does not allow skipping a stage or going back.
+[Patients](docs/screenshots/patients.png) · [Orders](docs/screenshots/orders.png) · [Order details](docs/screenshots/order-detail.png)
 
 ## Features
 
-- Register patients (name, age, gender, phone) with validation
-- Search patients by name or phone number
-- Create a test order for a patient and see the total price
-- Move an order to the next stage with one click
-- Filter orders by stage
-- Dashboard showing how many orders are in each stage
-- Order details page with the full history of status changes
-- Clear error messages, for example when a phone number is already registered
+- Register patients and search by name or phone number.
+- Select tests for a patient and see the total price before placing an order.
+- Click a stage on the dashboard to see the orders at that stage.
+- Update an order and see when each status changed.
+
+Orders move one step at a time.
+
+Ordered → Sample Collected → Processing → Report Ready → Delivered
 
 ## Tech Stack
 
-- **Frontend:** React, React Router, Vite, CSS
-- **Backend:** Node.js, Express
-- **Database:** MongoDB with Mongoose
-- **Testing:** Node test runner, Supertest
-- **Tools:** VS Code, Code0, Git
+- Frontend — React, React Router, Vite and CSS
+- Backend — Node.js and Express
+- Database — MongoDB with Mongoose
+- API tests — Node.js test runner and Supertest
 
-## Project Structure
+## Architecture
 
-```
-labtrack/
-├── server/
-│   ├── server.js          # starts the server and connects to MongoDB
-│   ├── app.js             # Express app setup
-│   ├── config/            # database connection
-│   ├── models/            # Patient and Order schemas
-│   ├── routes/            # API routes
-│   ├── controllers/       # logic for each route
-│   ├── middleware/        # error handling
-│   ├── seed.js            # adds demo data
-│   └── tests/             # API tests
-└── client/
-    └── src/
-        ├── api.js         # functions that call the backend
-        ├── App.jsx        # routes and navbar
-        ├── components/    # small reusable components
-        └── pages/         # Dashboard, Patients, Orders, Order Details
+```text
+client/src/
+  pages/        Dashboard, patients, orders and order details
+  components/   Status badges and error messages
+  api.js        Calls to the backend
+
+server/
+  routes/       API endpoints
+  controllers/  Patient and order handling
+  models/       Patient and order schemas
+  middleware/   Error handling
+  tests/        API tests
 ```
 
-A request goes: **React → Express route → controller → Mongoose model → MongoDB**. If something goes wrong, the error handler sends back a JSON error message.
+React → route → controller → model → MongoDB
 
-## API Endpoints
+For example, when you update an order, React sends a request to `PATCH /api/orders/:id/status`. The route calls `updateStatus`, which checks that the order is moving to the next stage. The order model saves the new status and history in MongoDB.
 
-| Method | Endpoint | What it does |
-|---|---|---|
-| POST | `/api/patients` | Add a patient |
-| GET | `/api/patients?search=` | Get or search patients |
-| GET | `/api/patients/:id` | Get one patient |
-| GET | `/api/orders/catalog` | Get the list of tests and prices |
-| GET | `/api/orders/stats` | Count of orders in each stage |
-| POST | `/api/orders` | Create an order |
-| GET | `/api/orders?status=` | Get orders (optional stage filter) |
-| GET | `/api/orders/:id` | Get one order |
-| PATCH | `/api/orders/:id/status` | Move an order to the next stage |
+## Run locally
 
-## Setup
-
-You need **Node.js** and **MongoDB** installed (or MongoDB running in Docker).
+Use Node.js 22.12 or newer and start MongoDB on port 27017. If you have Docker, you can use the command below to start MongoDB.
 
 ```bash
-# start MongoDB with Docker (skip if you have MongoDB installed)
-docker run -d --name labtrack-mongo -p 27017:27017 mongo:7
+docker run -d --name labtrack-mongo -p 127.0.0.1:27017:27017 mongo:7
+```
 
-# clone the repo
-git clone <repo-url>
-cd labtrack
+Open two terminals in the `labtrack` folder. Start the backend in the first one.
 
-# install backend
+```bash
 cd server
 npm install
 cp .env.example .env
-
-# install frontend
-cd ../client
-npm install
-```
-
-## How to Run
-
-Open two terminals.
-
-**Terminal 1 (backend):**
-```bash
-cd server
-npm run seed   # optional, adds some demo patients and orders
 npm run dev
 ```
 
-**Terminal 2 (frontend):**
+Start the frontend in the second one.
+
 ```bash
 cd client
+npm install
 npm run dev
 ```
 
-Then open **http://localhost:5173** in your browser. The backend runs on port 4000.
+Open [http://localhost:5173](http://localhost:5173). The API runs on port 4000.
 
-## Testing
+For demo data, run `npm run seed` from `server`. **This deletes all existing patients and orders in the configured database** before adding 6 patients and 7 orders.
 
-```bash
-cd server
-npm test
-```
+## Tests
 
-There are 15 API tests. They check patient validation, duplicate phone numbers, search, order creation, the stage rules (including that a stage can't be skipped), filters and error responses. The tests use a separate test database.
+Keep MongoDB running and use `npm test` in the `server` folder. The 15 API tests cover patient registration, search, order totals, status changes and error handling. They use a separate database called `labtrack_test` by default.
 
-I also tested the main flows by hand in the browser.
+## How I used Code0
 
-## Screenshots
+- **Order filter.** When I changed an order to Sample Collected, it still showed up under Ordered. Code0 fixed the filter in `Orders.jsx`. I tried it with the filter on and off. The order left the filtered list and stayed in the full list.
+- **Patient search.** Code0 added two search tests. One uses a few digits of a phone number and the other uses `(`. I removed the code that escapes special characters and the second test failed. I put it back and all 15 tests passed.
+- **Status updates.** Code0 explained how the server checks the next status. I checked `updateStatus` in `server/controllers/orders.js`. It rejects any status other than the next one in the list. Code0 also pointed out that two updates at the same time can add the same status to the history twice.
 
-**Orders**
-![Orders](docs/screenshots/orders.png)
+## Limitations
 
-**Order details**
-![Order details](docs/screenshots/order-detail.png)
-
-**Patients**
-![Patients](docs/screenshots/patients.png)
-
-## How I Used Code0
-
-I used the Code0 VS Code extension while working on this project. Code0 asks before changing any file, so I read every change before allowing it and then tested it myself.
-
-**1. Fixing a filter bug**
-On the Orders page, if the filter was set to "Ordered" and I moved an order to "Sample Collected", the order still stayed in the "Ordered" list. I asked Code0 to find the problem. It found that the `advance()` function in `Orders.jsx` updated the order but never checked it against the selected filter, and it added a check to remove the order when it no longer matches. Code0 mentioned it had not run the app, so I tested it in the browser with the filter on and off. It worked.
-
-**2. Writing tests for patient search**
-I asked Code0 to add tests for searching by part of a phone number and for searching with special characters like `(`. It added two tests and all tests passed. Code0 said it had not checked whether the second test could actually fail, so I removed the input escaping in `controllers/patients.js` for a moment and ran the tests again. The test failed with a 500 error ("Regular expression is invalid"). I put the code back and all 15 tests passed again. Now I know the test really protects that code.
-
-**3. Understanding the status update flow**
-I asked Code0 to explain what happens when the frontend calls `PATCH /api/orders/:id/status` and why a stage can't be skipped. It walked through the route, the controller, the model and the error handler, which matched my understanding. It also pointed out something I had missed: if someone double-clicks the button, two requests can both pass the check, and the same stage can be saved twice in the history. It can't skip a stage, but it is still a bug. I added it to the known issues below.
-
-## Known Issues / Future Improvements
-
-- No login. Anyone who can open the app can use it.
-- A double-click on the status button can add the same stage twice to the history. This can be fixed by using `findOneAndUpdate` with the current status in the filter.
-- The list of tests and prices is fixed in the code. It should be stored in the database.
-- No pagination for long lists.
-- No option to upload the actual report file.
+There's no login or report upload yet. Test names and prices are fixed in `server/models/Order.js`. The patient and order lists show all results on one page.

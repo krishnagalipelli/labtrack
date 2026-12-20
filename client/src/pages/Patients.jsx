@@ -4,7 +4,6 @@ import ErrorMessage from '../components/ErrorMessage.jsx';
 
 const emptyForm = { name: '', age: '', gender: '', phone: '' };
 
-// Register patients (left) and search the patient list (right).
 export default function Patients() {
   const [form, setForm] = useState(emptyForm);
   const [patients, setPatients] = useState([]);
@@ -13,22 +12,20 @@ export default function Patients() {
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
 
-  // Reload the list whenever the search text changes.
-  // The small delay (debounce) avoids calling the API on every single keystroke.
+  // Wait for a pause in typing before searching.
   useEffect(() => {
     const timer = setTimeout(() => {
       api.getPatients(search).then(setPatients).catch(setError);
     }, 300);
-    return () => clearTimeout(timer); // cancel the previous timer if the user keeps typing
+    return () => clearTimeout(timer);
   }, [search]);
 
-  // One handler for all inputs: the input's "name" tells us which field to update.
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
   async function handleSubmit(e) {
-    e.preventDefault(); // stop the browser from reloading the page
+    e.preventDefault();
     setError(null);
     setMessage('');
     setSaving(true);
@@ -38,7 +35,7 @@ export default function Patients() {
       setForm(emptyForm);
       setMessage(`${created.name} registered.`);
     } catch (err) {
-      setError(err); // the server's validation messages are shown by <ErrorMessage>
+      setError(err);
     } finally {
       setSaving(false);
     }
@@ -87,9 +84,12 @@ export default function Patients() {
                 <tr><th>Name</th><th>Age</th><th>Gender</th><th>Phone</th></tr>
               </thead>
               <tbody>
-                {patients.map((p) => (
-                  <tr key={p._id}>
-                    <td>{p.name}</td><td>{p.age}</td><td>{p.gender}</td><td>{p.phone}</td>
+                {patients.map((patient) => (
+                  <tr key={patient._id}>
+                    <td>{patient.name}</td>
+                    <td>{patient.age}</td>
+                    <td>{patient.gender}</td>
+                    <td>{patient.phone}</td>
                   </tr>
                 ))}
               </tbody>
