@@ -57,6 +57,22 @@ describe('Patients', () => {
     assert.equal(res.body[0].name, 'Ravi Kumar');
   });
 
+  test('searches by part of a phone number', async () => {
+    await request(app).post('/api/patients').send(validPatient);
+    await request(app).post('/api/patients').send({ name: 'Sita Devi', age: 50, gender: 'Female', phone: '9123456780' });
+    const res = await request(app).get('/api/patients?search=43210');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 1);
+    assert.equal(res.body[0].phone, '9876543210');
+  });
+
+  test('treats special characters in search as plain text without crashing', async () => {
+    await request(app).post('/api/patients').send(validPatient);
+    const res = await request(app).get(`/api/patients?search=${encodeURIComponent('(')}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.body.length, 0);
+  });
+
   test('returns 400 for a malformed id and 404 for an unknown id', async () => {
     assert.equal((await request(app).get('/api/patients/abc')).status, 400);
     const unknownId = new mongoose.Types.ObjectId();
