@@ -43,12 +43,12 @@ const orderSchema = new mongoose.Schema(
 );
 
 // Runs before every save: works out the total from the catalog
-// and records the first history entry for a new order.
+// and records the first history entry for a new order (unless one was given).
 orderSchema.pre('save', function () {
   if (this.isModified('tests')) {
     this.totalAmount = this.tests.reduce((sum, t) => sum + (TEST_CATALOG[t] || 0), 0);
   }
-  if (this.isNew) {
+  if (this.isNew && this.history.length === 0) {
     this.history.push({ status: this.status });
   }
 });
