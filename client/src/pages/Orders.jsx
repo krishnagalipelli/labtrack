@@ -53,12 +53,18 @@ export default function Orders() {
   }
 
   // Move one order to its next stage, then replace it in the list with the server's version.
+  // If a status filter is active and the order no longer matches it, drop it from the list.
   async function advance(order) {
     const next = catalog.statuses[catalog.statuses.indexOf(order.status) + 1];
     setError(null);
     try {
       const updated = await api.updateStatus(order._id, next);
-      setOrders(orders.map((o) => (o._id === updated._id ? updated : o)));
+      const stillMatches = !statusFilter || updated.status === statusFilter;
+      setOrders((prev) =>
+        stillMatches
+          ? prev.map((o) => (o._id === updated._id ? updated : o))
+          : prev.filter((o) => o._id !== updated._id)
+      );
     } catch (err) {
       setError(err);
     }
